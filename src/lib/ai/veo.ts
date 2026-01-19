@@ -67,9 +67,9 @@ Lighting: Natural, warm lighting that evokes trust and authenticity.
 Color grading: Rich, cinematic tones.`;
 
   try {
-    // Start video generation using Veo API
+    // Start video generation using Veo API (predictLongRunning for async generation)
     const generateResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/veo-2.0-generate-001:generateVideos?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/veo-2.0-generate-001:predictLongRunning?key=${apiKey}`,
       {
         method: 'POST',
         headers: {
@@ -83,8 +83,7 @@ Color grading: Rich, cinematic tones.`;
           ],
           parameters: {
             aspectRatio: '16:9',
-            durationSeconds: durationSeconds,
-            resolution: '720p',
+            durationSeconds: Math.max(5, Math.min(8, durationSeconds || 8)), // Must be between 5-8
             sampleCount: 1,
           },
         }),
@@ -222,13 +221,21 @@ async function pollVeoOperation(
 
       const result = operation.response || operation.result;
       if (result) {
-        // Extract video URL from response
+        // Extract video URL from generateVideoResponse structure
+        if (result.generateVideoResponse?.generatedSamples?.[0]?.video?.uri) {
+          return {
+            videoUrl: result.generateVideoResponse.generatedSamples[0].video.uri,
+            thumbnailUrl: undefined,
+          };
+        }
+        // Extract video URL from videos array
         if (result.videos && result.videos[0]) {
           return {
             videoUrl: result.videos[0].uri || result.videos[0].videoUri,
             thumbnailUrl: result.videos[0].thumbnailUri,
           };
         }
+        // Extract from predictions
         if (result.predictions && result.predictions[0]) {
           const prediction = result.predictions[0];
           return {
@@ -313,7 +320,10 @@ export async function checkVeoStatus(
       let videoUrl: string | undefined;
       let thumbnailUrl: string | undefined;
 
-      if (result?.videos?.[0]) {
+      // Extract from generateVideoResponse structure
+      if (result?.generateVideoResponse?.generatedSamples?.[0]?.video?.uri) {
+        videoUrl = result.generateVideoResponse.generatedSamples[0].video.uri;
+      } else if (result?.videos?.[0]) {
         videoUrl = result.videos[0].uri || result.videos[0].videoUri;
         thumbnailUrl = result.videos[0].thumbnailUri;
       }
@@ -405,7 +415,7 @@ export async function generateVideoFromImage(
     }
 
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/veo-2.0-generate-001:generateVideos?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/veo-2.0-generate-001:predictLongRunning?key=${apiKey}`,
       {
         method: 'POST',
         headers: {
@@ -423,8 +433,7 @@ export async function generateVideoFromImage(
           ],
           parameters: {
             aspectRatio: '16:9',
-            durationSeconds,
-            resolution: '720p',
+            durationSeconds: Math.max(5, Math.min(8, durationSeconds || 8)),
             sampleCount: 1,
           },
         }),
