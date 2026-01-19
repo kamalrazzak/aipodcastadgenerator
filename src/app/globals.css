@@ -1,0 +1,264 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 222 47% 5%;
+    --foreground: 210 40% 98%;
+
+    --card: 222 47% 8%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222 47% 8%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 187 100% 50%;
+    --primary-foreground: 222 47% 5%;
+
+    --secondary: 300 100% 50%;
+    --secondary-foreground: 222 47% 5%;
+
+    --muted: 215 28% 17%;
+    --muted-foreground: 217 33% 60%;
+
+    --accent: 187 100% 50%;
+    --accent-foreground: 222 47% 5%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 215 28% 17%;
+    --input: 215 28% 17%;
+    --ring: 187 100% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-background;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-muted rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-muted-foreground/50;
+  }
+}
+
+@layer components {
+  /* Neon glow effects */
+  .neon-glow-cyan {
+    box-shadow: 0 0 5px theme('colors.neon.cyan'),
+                0 0 10px theme('colors.neon.cyan'),
+                0 0 20px theme('colors.neon.cyan');
+  }
+
+  .neon-glow-magenta {
+    box-shadow: 0 0 5px theme('colors.neon.magenta'),
+                0 0 10px theme('colors.neon.magenta'),
+                0 0 20px theme('colors.neon.magenta');
+  }
+
+  .neon-glow-green {
+    box-shadow: 0 0 5px theme('colors.neon.green'),
+                0 0 10px theme('colors.neon.green'),
+                0 0 20px theme('colors.neon.green');
+  }
+
+  /* Glass morphism */
+  .glass {
+    @apply bg-card/50 backdrop-blur-xl border border-white/10;
+  }
+
+  .glass-hover {
+    @apply glass hover:bg-card/70 hover:border-white/20 transition-all duration-200;
+  }
+
+  /* Grid background */
+  .grid-bg {
+    background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-neon-cyan to-neon-magenta;
+  }
+
+  /* Card styles */
+  .card {
+    @apply bg-card border border-border rounded-xl p-6;
+  }
+
+  .card-hover {
+    @apply card hover:border-neon-cyan/30 transition-colors duration-200;
+  }
+
+  /* Button variants */
+  .btn-primary {
+    @apply px-4 py-2 bg-neon-cyan text-background font-medium rounded-lg
+           hover:bg-neon-cyan/90 transition-colors duration-200
+           focus:outline-none focus:ring-2 focus:ring-neon-cyan/50;
+  }
+
+  .btn-secondary {
+    @apply px-4 py-2 bg-muted text-foreground font-medium rounded-lg
+           hover:bg-muted/80 transition-colors duration-200
+           focus:outline-none focus:ring-2 focus:ring-white/20;
+  }
+
+  .btn-ghost {
+    @apply px-4 py-2 text-foreground font-medium rounded-lg
+           hover:bg-white/5 transition-colors duration-200
+           focus:outline-none focus:ring-2 focus:ring-white/20;
+  }
+
+  /* Input styles */
+  .input {
+    @apply w-full px-4 py-2 bg-muted border border-border rounded-lg
+           text-foreground placeholder:text-muted-foreground
+           focus:outline-none focus:ring-2 focus:ring-neon-cyan/50 focus:border-neon-cyan/50
+           transition-colors duration-200;
+  }
+
+  .input-label {
+    @apply block text-sm font-medium text-muted-foreground mb-1.5;
+  }
+
+  /* Badge styles */
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-cyan {
+    @apply badge bg-neon-cyan/20 text-neon-cyan;
+  }
+
+  .badge-magenta {
+    @apply badge bg-neon-magenta/20 text-neon-magenta;
+  }
+
+  .badge-green {
+    @apply badge bg-neon-green/20 text-neon-green;
+  }
+
+  .badge-orange {
+    @apply badge bg-neon-orange/20 text-neon-orange;
+  }
+
+  /* Score indicator */
+  .score-ring {
+    @apply relative w-16 h-16 rounded-full;
+  }
+
+  .score-ring::before {
+    content: '';
+    @apply absolute inset-0 rounded-full;
+    background: conic-gradient(
+      var(--score-color) calc(var(--score) * 1%),
+      transparent calc(var(--score) * 1%)
+    );
+    mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #fff calc(100% - 4px));
+  }
+
+  /* Pipeline stage indicator */
+  .stage-dot {
+    @apply w-3 h-3 rounded-full;
+  }
+
+  .stage-dot-active {
+    @apply stage-dot bg-neon-cyan animate-pulse;
+  }
+
+  .stage-dot-complete {
+    @apply stage-dot bg-neon-green;
+  }
+
+  .stage-dot-pending {
+    @apply stage-dot bg-muted;
+  }
+
+  .stage-dot-failed {
+    @apply stage-dot bg-red-500;
+  }
+
+  /* Iteration timeline */
+  .timeline-line {
+    @apply absolute left-4 top-8 bottom-0 w-0.5 bg-border;
+  }
+
+  .timeline-node {
+    @apply relative flex items-start gap-4 pb-8;
+  }
+
+  .timeline-marker {
+    @apply relative z-10 w-8 h-8 rounded-full flex items-center justify-center
+           bg-card border-2 border-border text-sm font-medium;
+  }
+
+  /* Pulse animation for generating state */
+  @keyframes neon-pulse {
+    0%, 100% {
+      opacity: 1;
+      box-shadow: 0 0 5px currentColor, 0 0 10px currentColor;
+    }
+    50% {
+      opacity: 0.5;
+      box-shadow: 0 0 10px currentColor, 0 0 20px currentColor, 0 0 30px currentColor;
+    }
+  }
+
+  .neon-pulse {
+    animation: neon-pulse 2s ease-in-out infinite;
+  }
+}
+
+/* Custom animations */
+@keyframes slide-up-fade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-down-fade {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up-fade {
+  animation: slide-up-fade 0.3s ease-out;
+}
+
+.animate-slide-down-fade {
+  animation: slide-down-fade 0.3s ease-out;
+}

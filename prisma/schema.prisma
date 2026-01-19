@@ -1,0 +1,232 @@
+// Prisma schema for AI Podcast Ad Generator
+// Database: SQLite (for local development)
+// Note: Json fields are stored as serialized strings, enums as strings
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// Core Models
+// ============================================
+
+model AdProject {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Brand & Product Info
+  brand           String
+  product         String
+  offer           String
+  icp             String    // Ideal Customer Profile
+  pricePoint      String?
+  primaryObjection String?
+
+  // Creative Direction (stored as strings - TRUST, URGENCY, etc.)
+  desiredEmotion  String   @default("TRUST")
+  adLength        String   @default("THIRTY_SEC")
+  style           String   @default("HOST_READ")
+
+  // Status (DRAFT, GENERATING, REFINING, FINAL, FAILED)
+  status          String   @default("DRAFT")
+
+  // Final Outputs
+  finalScript     String?
+  creativeRationale String?
+
+  // Relations
+  iterations      AdIteration[]
+  promptChains    PromptChain[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model AdIteration {
+  id            String   @id @default(uuid())
+  createdAt     DateTime @default(now())
+  iterationNum  Int
+
+  // Parent
+  projectId     String
+  project       AdProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  // Creative concept from CD Brain (stored as JSON string)
+  concept       String?
+
+  // Status (PENDING, CONCEPT_GENERATED, SCRIPT_DRAFT, etc.)
+  status        String   @default("PENDING")
+
+  // QA Results
+  qaScore       Int?      // 0-100
+  qaFeedback    String?   // JSON string
+
+  // Relations
+  scriptVersions  ScriptVersion[]
+  imageVersions   ImageVersion[]
+  videoVersions   VideoVersion[]
+  qaResults       QAResult[]
+
+  @@unique([projectId, iterationNum])
+  @@index([projectId])
+}
+
+model ScriptVersion {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  versionNum  Int
+
+  // Parent
+  iterationId String
+  iteration   AdIteration @relation(fields: [iterationId], references: [id], onDelete: Cascade)
+
+  // Content
+  stage       String   @default("DRAFT")  // DRAFT, HUMANIZED, FINAL
+  content     String
+  cadenceMarkers String?    // JSON string - Spoken rhythm markers
+  emphasisNotes  String?    // JSON string - Emphasis annotations
+
+  // Metadata
+  source      String      // GPT, HUMAID, etc.
+  promptUsed  String?
+
+  // Hook variations
+  hookVariations String?    // JSON string - Array of 5 alternate hooks
+  ctaVariations  String?    // JSON string - Array of 3 CTA variations
+
+  @@unique([iterationId, versionNum])
+  @@index([iterationId])
+}
+
+model ImageVersion {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  versionNum  Int
+
+  // Parent
+  iterationId String
+  iteration   AdIteration @relation(fields: [iterationId], references: [id], onDelete: Cascade)
+
+  // Content
+  imageUrl    String?
+  imageData   Bytes?     // Store image if no URL
+  promptUsed  String
+
+  // Visual Metaphor Info
+  metaphorType    String?
+  conceptExplanation String?
+
+  // Extracted prompt (from Vision analysis)
+  extractedNarrative String?
+  extractedEmotion   String?
+  extractedTransformation String?
+  psychologicalAnalysis String?
+
+  // Structured output from prompt extraction
+  refinedCreativePrompt String?
+
+  @@unique([iterationId, versionNum])
+  @@index([iterationId])
+}
+
+model VideoVersion {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  versionNum  Int
+
+  // Parent
+  iterationId String
+  iteration   AdIteration @relation(fields: [iterationId], references: [id], onDelete: Cascade)
+
+  // Content
+  videoUrl    String?
+  thumbnailUrl String?
+  promptUsed  String
+
+  // Generation params
+  narrativeBeats  String?   // JSON string
+  visualPacing    String?
+  emotionalArc    String?
+  ctaMoment       String?
+
+  // Status (GENERATING, COMPLETED, FAILED)
+  status      String   @default("GENERATING")
+  errorMessage String?
+
+  @@unique([iterationId, versionNum])
+  @@index([iterationId])
+}
+
+model QAResult {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+
+  // Parent
+  iterationId String
+  iteration   AdIteration @relation(fields: [iterationId], references: [id], onDelete: Cascade)
+
+  // Scores (0-100)
+  overallScore    Int
+  trustScore      Int
+  naturalnessScore Int
+  hookStrength    Int
+  believability   Int
+  conversionIntent Int
+
+  // Detailed Feedback
+  feelsLikePodcastAd Boolean
+  wouldHostSayThis   Boolean
+  tooSalesy          Boolean
+  beliefEstablished  Boolean
+  hookStrongFirst3Sec Boolean
+  transformationClear Boolean
+
+  // Critique
+  specificFailures    String?    // JSON string - Array of failure points
+  whatFeelsWrong      String?
+  rewriteGuidance     String?
+
+  // Pass/Fail
+  passed          Boolean
+
+  @@index([iterationId])
+  @@index([overallScore])
+}
+
+model PromptChain {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+
+  // Parent
+  projectId   String
+  project     AdProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  // Chain info
+  chainOrder  Int
+  stage       String    // CREATIVE_DIRECTOR, HUMAID_SCRIPT, etc.
+
+  // Prompt & Response
+  provider    String    // GPT, HUMAID, Gemini, Veo, etc.
+  model       String?
+  promptInput String
+  promptOutput String?
+
+  // Metadata
+  tokensUsed  Int?
+  latencyMs   Int?
+  success     Boolean   @default(true)
+  errorMessage String?
+
+  // For replay (JSON strings)
+  inputParams String?
+  outputParams String?
+
+  @@index([projectId])
+  @@index([stage])
+}
